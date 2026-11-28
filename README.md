@@ -1,3 +1,11 @@
+# Participantes:
+
+### Alan Oliveira Rocha: 2500557
+### Gustavo Palomo Moura: 2500355
+### João Carlos Vieira do Nascimento: 2501305
+### Lucas Keiji Kuada: 2500169
+### Mário Nascimento Martins: 2500954
+
 # Portal 3 Camadas
 
 Um sistema web simples **com login e permissões**, montado como se estivesse na nuvem:
