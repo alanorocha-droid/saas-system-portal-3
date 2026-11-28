@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  =====================================================================
+  Configuração do Tomcat para o Portal  (Camada 2: APLICAÇÃO)
+
+  Onde este arquivo vai:  $CATALINA_BASE/conf/Catalina/localhost/ROOT.xml
+  (fica FORA do .war: o mesmo pacote roda em qualquer ambiente)
+
+  Tudo que está em ${...} vem de VARIÁVEIS DE AMBIENTE. Para o Tomcat
+  entender isso, o setenv.sh liga o EnvironmentPropertySource.
+  A sintaxe ${VAR:-padrao} usa "padrao" se a variável não existir.
+  A senha do banco NÃO tem valor padrão: se faltar, a conexão falha.
+  =====================================================================
+-->
+<Context>
+
+  <!-- 1) POOL DE CONEXÕES com o MySQL
+       Em vez de abrir uma conexão nova a cada clique (lento), o Tomcat
+       mantém algumas abertas e reaproveita. -->
+  <Resource name="jdbc/PortalDB"
+            auth="Container"
+            type="javax.sql.DataSource"
+            driverClassName="com.mysql.cj.jdbc.Driver"
+            url="jdbc:mysql://${DB_HOST:-localhost}:${DB_PORT:-3306}/${DB_NAME:-portal}?${DB_PARAMS:-useSSL=false&amp;allowPublicKeyRetrieval=true}&amp;connectionTimeZone=SERVER&amp;characterEncoding=UTF-8&amp;connectTimeout=5000&amp;socketTimeout=30000"
+            username="${DB_USER}"
+            password="${DB_PASSWORD}"
+            initialSize="2"
+            minIdle="2"
+            maxIdle="10"
+            maxTotal="${DB_POOL_MAX:-20}"
+            maxWaitMillis="5000"
+            validationQuery="SELECT 1"
+            validationQueryTimeout="2"
+            testOnBorrow="true"
+            removeAbandonedOnBorrow="true"
+            removeAbandonedTimeout="60"
+            logAbandoned="true"/>
+  <!--  maxTotal       : no máximo N conexões simultâneas (protege o banco)
+        maxWaitMillis  : se o pool estiver cheio, espera 5s e desiste (não trava)
+        testOnBorrow   : testa a conexão antes de usar (o banco pode ter reiniciado)
+        removeAbandoned: recupera conexões que o código esqueceu de fechar
+        DB_PARAMS      : em produção use  sslMode=REQUIRED  (tráfego criptografado) -->
+
+  <!-- 2) AUTENTICAÇÃO: o Tomcat confere usuário e senha direto no banco -->
+  <!-- LockOutRealm: bloqueia o usuário por 5 min após 5 senhas erradas (anti força bruta) -->
+  <Realm className="org.apache.catalina.realm.LockOutRealm"
+         failureCount="5"
+         lockOutTime="300">
+    <Realm className="org.apache.catalina.realm.DataSourceRealm"
+           dataSourceName="jdbc/PortalDB"
+           localDataSource="true"
+           userTable="v_usuarios_ativos"
+           userNameCol="login"
+           userCredCol="senha_hash"
+           userRoleTable="usuario_papel"
+           roleNameCol="papel">
+      <!-- Senhas guardadas como hash PBKDF2 (com salt), nunca em texto puro -->
+      <CredentialHandler className="org.apache.catalina.realm.SecretKeyCredentialHandler"
+                         algorithm="PBKDF2WithHmacSHA512"
+                         iterations="210000"
+                         keyLength="256"
+                         saltLength="16"/>
+    </Realm>
+  </Realm>
+
+  <!-- 3) Login por formulário. landingPage = para onde ir se a pessoa
+       abriu /login.jsp direto (sem ter tentado acessar uma página protegida) -->
+  <Valve className="org.apache.catalina.authenticator.FormAuthenticator"
+         landingPage="/app/inicio"
+         changeSessionIdOnAuthentication="true"/>
+
+  <!-- 4) Estamos atrás de um proxy (nginx). Esta válvula pega o IP real do
+       usuário do cabeçalho X-Forwarded-For (para o log de auditoria) e
+       entende se a conexão original era HTTPS. -->
+  <Valve className="org.apache.catalina.valves.RemoteIpValve"
+         remoteIpHeader="X-Forwarded-For"
+         protocolHeader="X-Forwarded-Proto"/>
+
+  <!-- 5) Cookie de sessão com SameSite (ajuda contra CSRF) -->
+  <CookieProcessor sameSiteCookies="lax"/>
+
+</Context>

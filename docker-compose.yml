@@ -1,0 +1,74 @@
+# =====================================================================
+#  Portal 3 Camadas — simulando uma nuvem na sua máquina
+#
+#   [navegador] --80/8080--> [web: nginx] --> [app: Tomcat] --> [db: MySQL]
+#                            rede "publica"     ambas         rede "privada"
+#
+#  Subir:   cp .env.example .env   (e troque as senhas)
+#           docker compose up -d --build
+#  Acessar: http://localhost:8080
+# =====================================================================
+name: portal-3-camadas
+
+services:
+
+  # ---------------- Camada 1: DADOS ----------------
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Defina DB_ROOT_PASSWORD no .env}
+      # usados pelo script db/02-criar-usuario-app.sh
+      DB_USER: ${DB_USER:?Defina DB_USER no .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro   # scripts rodam na 1ª subida
+      - dados-mysql:/var/lib/mysql            # dados sobrevivem a restarts
+    networks: [privada]                       # SEM porta exposta: ninguém de fora acessa
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---------------- Camada 2: APLICAÇÃO ----------------
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    restart: unless-stopped                   # caiu? o Docker sobe de novo
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: portal
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}             # vem do .env, não do código
+      DB_PARAMS: ${DB_PARAMS:-useSSL=false&allowPublicKeyRetrieval=true}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      JAVA_MEMORIA: ${JAVA_MEMORIA:--Xms256m -Xmx512m}
+      TZ: America/Sao_Paulo
+    depends_on:
+      db:
+        condition: service_healthy            # só sobe quando o banco estiver pronto
+    networks: [publica, privada]              # única ponte entre as duas redes
+
+  # ---------------- Camada 3: ACESSO WEB ----------------
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${PORTA_WEB:-8080}:80"               # a ÚNICA porta aberta para fora
+    volumes:
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/indisponivel.html:/usr/share/nginx/html/indisponivel.html:ro
+    depends_on: [app]
+    networks: [publica]
+
+networks:
+  publica: {}
+  privada:
+    internal: true                            # rede sem saída para a internet
+
+volumes:
+  dados-mysql: {}

@@ -1,0 +1,58 @@
+:root {
+  --fundo: #f4f6f9; --cartao: #fff; --texto: #1d2433; --sutil: #6b7385;
+  --borda: #e2e6ee; --primaria: #2457d6; --admin: #b3261e; --ok: #1e7b45;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--fundo); color: var(--texto); }
+a { color: var(--primaria); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+
+.topo { display: flex; align-items: center; gap: 24px; padding: 12px 28px;
+        background: #fff; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.marca { font-weight: 700; color: var(--texto); }
+.topo nav { display: flex; gap: 18px; flex: 1; }
+.quem { display: flex; align-items: center; gap: 10px; }
+.quem form { margin: 0; }
+
+main { max-width: 920px; margin: 28px auto; padding: 0 20px; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; }
+h2 { font-size: 1.15rem; margin-top: 32px; }
+.sutil { color: var(--sutil); }
+.pequeno { font-size: .85em; }
+
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 18px 20px; }
+.lista-docs { list-style: none; padding: 0; display: grid; gap: 10px; }
+.lista-docs a { font-weight: 600; }
+.conteudo { white-space: pre-wrap; }
+
+.selo { display: inline-block; font-size: .75em; padding: 1px 8px; border-radius: 99px;
+        background: #e8eefc; color: var(--primaria); margin-left: 6px; vertical-align: middle; }
+.selo.admin { background: #fde8e7; color: var(--admin); }
+
+.alerta { padding: 10px 14px; border-radius: 8px; margin: 0 0 16px; }
+.alerta.erro { background: #fde8e7; color: var(--admin); }
+.alerta.ok { background: #e3f4ea; color: var(--ok); }
+
+label { display: block; font-weight: 600; margin: 12px 0 4px; }
+input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--borda);
+                          border-radius: 7px; font: inherit; background: #fff; }
+button, .botao { display: inline-block; margin-top: 16px; padding: 9px 18px; border: 0; border-radius: 7px;
+                 background: var(--primaria); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button.link { background: none; color: var(--primaria); padding: 0; margin: 0; font-weight: 400; }
+.formulario { max-width: 520px; }
+
+.tabela { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borda); }
+.tabela th, .tabela td { padding: 8px 10px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
+.tabela th { background: #f8f9fc; font-size: .85em; color: var(--sutil); }
+.tabela form { margin: 0; }
+tr.inativo td { color: #a0a6b3; }
+.acao { font-family: ui-monospace, monospace; font-size: .8em; }
+.acao.ACESSO_NEGADO { color: var(--admin); font-weight: 700; }
+.acao.LOGIN { color: var(--ok); }
+
+.pagina-login { display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+.login { width: 100%; max-width: 380px; }
+.login button { width: 100%; }
+.rodape { text-align: center; color: var(--sutil); font-size: .8em; padding: 24px; }
